@@ -90,6 +90,16 @@ function resoudre(tab, restantes, res) {
     }
 }
 
+// Les 4 symétries du rectangle : identité, miroir horizontal, miroir vertical, rotation de 180°.
+// Les retournements de pièces étant permis, ces 4 grilles sont toutes des solutions ; on ne garde que la « canonique ».
+function retourneH(sol) { return sol.map(l => [...l].reverse()); }
+function retourneV(sol) { return [...sol].reverse().map(l => [...l]); }
+function cle(sol) { return sol.map(l => l.join("")).join("/"); }
+function estCanonique(sol) {
+    const c = cle(sol);
+    return [retourneH(sol), retourneV(sol), retourneH(retourneV(sol))].every(s => cle(s) >= c);
+}
+
 // ---- Interface ----
 const EPAIS = "3px solid var(--fg)", FIN = "1px solid rgba(60,30,10,.3)";
 // Texture bois : un seul « plateau » de bois, découpé en pièces (veinage continu)
@@ -113,13 +123,17 @@ const info = document.getElementById("info");
 const num = document.getElementById("num");
 const prec = document.getElementById("prec");
 const suiv = document.getElementById("suiv");
-let sols = [], idx = 0;
+let sols = [], idx = 0, flipH = false, flipV = false;
+const btnH = document.getElementById("flipH");
+const btnV = document.getElementById("flipV");
 
 grille.style.gridTemplateColumns = "repeat(" + M + ", 1fr)";
 
 function dessiner() {
     grille.innerHTML = "";
-    const sol = sols.length ? sols[idx] : null;
+    let sol = sols.length ? sols[idx] : null;
+    if (sol && flipH) sol = retourneH(sol);
+    if (sol && flipV) sol = retourneV(sol);
     for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) {
         const b = document.createElement("button");
         b.className = "c";
@@ -148,9 +162,12 @@ function afficher() {
         : n + (n > 1 ? " solutions possibles" : " solution possible");
     num.textContent = n ? "Solution " + (idx + 1) + " / " + n : "";
     prec.disabled = suiv.disabled = n < 2;
+    btnH.disabled = btnV.disabled = n === 0;
     dessiner();
 }
 
+btnH.onclick = () => { flipH = !flipH; dessiner(); };
+btnV.onclick = () => { flipV = !flipV; dessiner(); };
 suiv.onclick = () => { idx = (idx + 1) % sols.length; afficher(); };
 prec.onclick = () => { idx = (idx - 1 + sols.length) % sols.length; afficher(); };
 
@@ -158,6 +175,8 @@ dessiner();
 info.textContent = "Calcul en cours…";
 setTimeout(() => {
     const tab = Array.from({ length: N }, () => Array(M).fill(0));
-    resoudre(tab, Object.keys(pieces), sols);
+    const toutes = [];
+    resoudre(tab, Object.keys(pieces), toutes);
+    sols = toutes.filter(estCanonique); // solutions réellement différentes (à symétrie près)
     afficher();
 }, 30);

@@ -76,15 +76,39 @@ function premiereLibre(tab) {
     return null;
 }
 
-function resoudre(tab, restantes, res) {
-    if (restantes.length === 0) { res.push(tab.map(l => [...l])); return; }
+function symetriesGrille(tab) {
+    const id = tab.map(l => [...l]);
+    const h = tab.map(l => [...l].reverse());
+    const v = [...tab].reverse().map(l => [...l]);
+    const hv = [...tab].reverse().map(l => [...l].reverse());
+    return [id, h, v, hv];
+}
+
+function cleCanonique(tab) {
+    let minCle = null;
+    for (const g of symetriesGrille(tab)) {
+        const cle = g.map(l => l.join(",")).join(";");
+        if (minCle === null || cle < minCle) minCle = cle;
+    }
+    return minCle;
+}
+
+function resoudre(tab, restantes, res, vues) {
+    if (restantes.length === 0) {
+        const cle = cleCanonique(tab);
+        if (!vues.has(cle)) {
+            vues.add(cle);
+            res.push(tab.map(l => [...l]));
+        }
+        return;
+    }
     const [i0, j0] = premiereLibre(tab);
     for (const p of restantes) {
         for (const forme of formes[p]) {
             const j = j0 - forme[0].indexOf(1); // la 1re case de la pièce tombe sur (i0, j0)
             if (!peutPoser(tab, forme, i0, j)) continue;
             poser(tab, forme, i0, j, +p);
-            resoudre(tab, restantes.filter(q => q !== p), res);
+            resoudre(tab, restantes.filter(q => q !== p), res, vues);
             poser(tab, forme, i0, j, 0); // retour arrière
         }
     }
@@ -113,13 +137,22 @@ const info = document.getElementById("info");
 const num = document.getElementById("num");
 const prec = document.getElementById("prec");
 const suiv = document.getElementById("suiv");
-let sols = [], idx = 0;
+const flipHBtn = document.getElementById("flip-h");
+const flipVBtn = document.getElementById("flip-v");
+let sols = [], idx = 0, flipH = false, flipV = false;
 
 grille.style.gridTemplateColumns = "repeat(" + M + ", 1fr)";
 
+function transformerGrille(sol) {
+    let g = sol.map(l => [...l]);
+    if (flipV) g.reverse();
+    if (flipH) g = g.map(l => [...l].reverse());
+    return g;
+}
+
 function dessiner() {
     grille.innerHTML = "";
-    const sol = sols.length ? sols[idx] : null;
+    const sol = sols.length ? transformerGrille(sols[idx]) : null;
     for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) {
         const b = document.createElement("button");
         b.className = "c";
@@ -145,19 +178,25 @@ function dessiner() {
 function afficher() {
     const n = sols.length;
     info.textContent = n === 0 ? "Aucune solution."
-        : n + (n > 1 ? " solutions possibles" : " solution possible");
+        : n + (n > 1 ? " solutions distinctes" : " solution distincte");
     num.textContent = n ? "Solution " + (idx + 1) + " / " + n : "";
     prec.disabled = suiv.disabled = n < 2;
+    flipHBtn.disabled = flipVBtn.disabled = n === 0;
+    flipHBtn.setAttribute("aria-pressed", String(flipH));
+    flipVBtn.setAttribute("aria-pressed", String(flipV));
     dessiner();
 }
 
-suiv.onclick = () => { idx = (idx + 1) % sols.length; afficher(); };
-prec.onclick = () => { idx = (idx - 1 + sols.length) % sols.length; afficher(); };
+suiv.onclick = () => { idx = (idx + 1) % sols.length; flipH = flipV = false; afficher(); };
+prec.onclick = () => { idx = (idx - 1 + sols.length) % sols.length; flipH = flipV = false; afficher(); };
+flipHBtn.onclick = () => { flipH = !flipH; afficher(); };
+flipVBtn.onclick = () => { flipV = !flipV; afficher(); };
 
 dessiner();
 info.textContent = "Calcul en cours…";
 setTimeout(() => {
     const tab = Array.from({ length: N }, () => Array(M).fill(0));
-    resoudre(tab, Object.keys(pieces), sols);
+    const vues = new Set();
+    resoudre(tab, Object.keys(pieces), sols, vues);
     afficher();
 }, 30);

@@ -1,4 +1,6 @@
 "use strict"
+const N = 7;
+
 // ---- solveur ----
 const pieces = {
     1:[[1,1]],
@@ -57,8 +59,8 @@ function remplir(piece, p, plateau, i, jp, vider=false) {
 }
 
 function prochaine_vide(plateau) {
-    for (let i = 0; i < 7; i++){
-        for(let j = 0; j < 7; j++){
+    for (let i = 0; i < N; i++){
+        for(let j = 0; j < N; j++){
             if(plateau['tab'][i][j] == 0 && (i!=plateau['vide'][0] || j!=plateau['vide'][1])) {
                 return {i, j};
             }
@@ -72,7 +74,7 @@ function resoudre(plateau, res) {
             for (let piece of rotations(p)){
                 const {i, j} = prochaine_vide(plateau);
                 const jp  = j-piece[0].indexOf(1);
-                if (jp+piece[0].length>7 || jp <0 || i+piece.length>7) continue;
+                if (jp+piece[0].length>N || jp <0 || i+piece.length>N) continue;
                 let flag = true;
                 for(let di=0;flag && di<piece.length;di++) {
                     for(let dj=0;flag && dj<piece[0].length;dj++) {
@@ -121,7 +123,7 @@ let vide = null, sols = [], idx = 0;
 function dessiner() {
     grille.innerHTML = "";
     const sol = sols.length ? sols[idx] : null;
-    for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) {
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
         const b = document.createElement("button");
         b.className = "c";
         const estVide = vide && vide[0] === i && vide[1] === j;
@@ -156,7 +158,7 @@ function choisir(i, j) {
     info.textContent = "Calcul en cours…";
     dessiner();
     setTimeout(() => {
-        const plateau = { vide: [i, j], tab: Array(7).fill(null).map(() => Array(7).fill(0)) };
+        const plateau = { vide: [i, j], tab: Array(N).fill(null).map(() => Array(N).fill(0)) };
         resoudre(plateau, sols);
         afficher();
     }, 30);
